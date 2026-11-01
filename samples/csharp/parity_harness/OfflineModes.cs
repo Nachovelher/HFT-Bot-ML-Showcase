@@ -174,8 +174,35 @@ namespace HFT_BOT_ML
 
         public static int Signals(string[] args)
         {
-            Console.Error.WriteLine("signals: pendiente");
-            return 2;
+            if (args.Length < 3)
+            {
+                Console.Error.WriteLine("uso: ParityHarness signals <tf.csv> <out.csv> [--tz <id>]");
+                return 2;
+            }
+            var bars = HarnessCsv.Load(args[1]);
+            var tz = HarnessCsv.ParseTz(args);
+            var det = new Tier1StrategyDetectors(5, 50.0);
+            var names = Tier1StrategyDetectors.ActiveDetectorNames;
+            int written = 0;
+            using (var w = new StreamWriter(args[2], false, new UTF8Encoding(false)))
+            {
+                var sb = new StringBuilder("datetime");
+                for (int j = 0; j < names.Length; j++) sb.Append(',').Append(names[j]);
+                w.WriteLine(sb.ToString());
+                foreach (var b in bars)
+                {
+                    DateTime t = HarnessCsv.ToBotTime(b.Utc, tz);
+                    var sigs = det.Update(b.O, b.H, b.L, b.C, b.V, t, b.HRaw, b.LRaw);
+                    sb.Clear();
+                    sb.Append(b.Utc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                    for (int j = 0; j < names.Length; j++) sb.Append(',').Append(sigs[names[j]]);
+                    w.WriteLine(sb.ToString());
+                    written++;
+                }
+            }
+            Console.Error.WriteLine(string.Format("[ParityHarness] signals: {0} barras leídas, {1} escritas (tz={2})",
+                bars.Count, written, tz == null ? "UTC" : tz.Id));
+            return 0;
         }
     }
 }

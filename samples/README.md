@@ -15,7 +15,7 @@ Ficheros reales extraídos del repositorio privado. Se publican para que se pued
 | [`EnsembleDecisionEngine.cs`](csharp/EnsembleDecisionEngine.cs) | **Motor de decisión** réplica del backtest de Python: votos por detector con persistencia, empate como abstención, media de *log-odds*, *strategy gate* *fail-closed* (`KellyZoneLookup`), *cooldown* y una evaluación por barra. Log desacoplado (`EngineLog`) para compilar fuera de NinjaTrader. |
 | [`GlobalRiskCoordinator.cs`](csharp/GlobalRiskCoordinator.cs) | **Estado compartido y concurrente** (`lock`) entre instancias de estrategia: posiciones por instancia, *halt* por drawdown, *profit lock* con trinquete, bloqueo horario y cierre forzado. |
 | [`csharp_tests/`](csharp/csharp_tests/) | **Runner de tests unitarios en C#** sin dependencias externas que compila y verifica las fuentes reales de `samples/csharp/`. |
-| [`parity_harness/`](csharp/parity_harness/) | **Harness .NET** que compila el código real del bot sin NinjaTrader y exporta features y predicciones para compararlas con Python. |
+| [`parity_harness/`](csharp/parity_harness/) | **Harness .NET** que compila el código real del bot sin NinjaTrader y exporta features, señales y predicciones para compararlas con Python. |
 
 ## Python (`samples/python/`)
 

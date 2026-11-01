@@ -28,8 +28,8 @@ namespace NinjaTrader.Code
 
 namespace HFT_BOT_ML
 {
-    // Los detectores reales dependen de indicadores de NT8. El motor solo lee
-    // la lista de nombres activos (diagnostico de detectores sin modelo).
+    // Los detectores reales (C# puro) pertenecen al repositorio privado y no se
+    // publican en este Showcase. El motor solo lee la lista de nombres activos.
     public static class Tier1StrategyDetectors
     {
         public static string[] ActiveDetectorNames = new string[0];

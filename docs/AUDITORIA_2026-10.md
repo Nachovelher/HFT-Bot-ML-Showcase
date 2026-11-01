@@ -72,13 +72,13 @@ Los modelos actuales siguen entrenados con el leak: hay que reentrenar para sabe
 |---|---|---|---|
 | 1 | `ManageExit` hacía `return` en ATROnly antes de `ApplyTimeTrail`: la expiración a 5 barras y el time-decay **nunca** actuaban (desde ee6f826, 2026-07-07). | Expiración: casi nada, porque el 0-2 % de los trades llegan a 5 barras. Decay perdido, por ejemplo MGC15 2026: +0.241 → +0.163 (simulado sobre los trades con leak). | Corregido |
 | 2 | `FullFeatureExtractor` trataba `Time[0]` como hora de **Nueva York**, pero NT8 la entrega en la zona configurada (Madrid en este equipo). | Features de sesión desplazadas ~6 h; corte de día y slots de volumen distintos. Antes del fix las 5 de sesión fallaban en el 25-33 % de las barras; después, **112/173 features idénticas**. | Corregido (UTC con `Globals.GeneralOptions.TimeZoneInfo`) |
-| 3 | TP/SL con el `ATR(14)` de NT8 (Wilder) frente al ATR SMA del backtest y las etiquetas. | Difieren > 10 % en ~45 % de las barras; EV −0.04 a +0.01 ATR/trade. | Corregido en TP/SL y RegimeFilter (ATR SMA del extractor). En detectores: pendiente (#9) |
+| 3 | TP/SL con el `ATR(14)` de NT8 (Wilder) frente al ATR SMA del backtest y las etiquetas. | Difieren > 10 % en ~45 % de las barras; EV −0.04 a +0.01 ATR/trade. | **Corregido** en TP/SL, RegimeFilter y en los 23 detectores (#9) |
 | 4 | Bloqueo de repetición de señales (lock): C# bloqueaba 5 barras a todos los detectores; Python bloquea 4, 9 o 14 según el detector. | +24 % de señales y +40 % de trades. EV de MNQ10 2026 +0.254 → +0.113; MGC 2026 mejoraba. Signo variable. | Corregido (lock por detector = Python) |
 | 5 | `HTF_OB_1H` comentado en `DetectAll`, pero con modelo, en el manifest y votando en el backtest. | 1-11 trades/año por pata. | Corregido (reactivado) |
 | 6 | ForceClose: exigía el minuto exacto con `DateTime.Now` y solo se comprobaba al cierre de barra. | Con barras de 5/10/15 min **nunca** disparaba. | Corregido (ventana de 15 min, `Globals.Now`, comprobación tick a tick, solo en tiempo real) |
 | 7 | `GlobalRiskCoordinator` registraba las posiciones por símbolo. | MNQ5+MNQ10 o MGC10+MGC15: cerrar una pata liberaba el hueco de la otra (con `EnableMultiInstrument=false`). | Corregido (registro por instancia) |
 | 8 | `GetMinThreshold`: clave ausente → 0,25 en C# frente a 0,0 en Python. | Latente; hoy todas las claves existen. | Corregido |
-| 9 | **Señales de detectores**: no existía ningún test de paridad. Divergencias vistas en el código: barras de timeframe superior (Python re-agrupa barras del chart con `resample()`; en 10m, sus "barras de 15m" son alternas de 20 y 10 min; NT8 usa series reales); `DetectHTFFVG15m` con umbral 0,7×ATR frente a 0,5 en Python y otra invalidación; índices `[1]`/`[3]` que añaden una barra de 15m de retraso; ATR/RSI Wilder frente a SMA; corte de día a medianoche local frente a UTC. | Sensibilidad medida: con la construcción de barras HTF de NT8, las señales FVG/OB HTF coinciden solo en un 13-36 % (Jaccard); las de tendencia/régimen, en un 63-97 %. | **Pendiente** |
+| 9 | **Señales de detectores**: barras HTF de NT8 frente al `resample()` de pandas sobre barras del chart; umbrales e invalidación en `HTF_FVG_15m`; ATR/RSI/ADX Wilder frente a SMA; `ddof=1` y barras `H==L` en delta z-score; `Cluster_Breakout` con ventana de 100 toques + `shift(1)`; Pitchfork causal; corte de día UTC; `high_raw`/`low_raw` en `PA_RoundNumber_Bounce`. | Portado `Tier1StrategyDetectors.cs` a C# puro (sin referencias a `NinjaTrader.*`) y activado `parity_offline.py signals`: **23/23 detectores con `Jaccard = 1.0000`** (0 diferencias en 124.794 barras de MNQ 10m y en 83.443 barras de MGC 15m). | **Corregido** |
 | 10 | 61 de 173 features diferían entre C# y Python tras el fix horario: niveles de sesión Asia/EU causales, TPO/Volume Profile (puntos medios de bucket e invalidez < 10 barras), IB (< 30 min), VWAP diario/semanal (`ddof=1`, `diff(3)` por sesión, ISO week), `pa_*` (ATR Wilder 14, VWAP 390 barras, `close_raw`), doji `NaN` en candle patterns, desempate de swing low y clip `of_vwdir_cum_5`. | **173/173 features idénticas** (`tol=1e-6`, 0 divergencias en 17.904 barras). | **Corregido** |
 
 ## 4. Otros puntos revisados
@@ -100,10 +100,9 @@ Los modelos actuales siguen entrenados con el leak: hay que reentrenar para sabe
    - Validar con `val_features_full.sh`, adaptado a los nuevos directorios.
    - Criterio: positivo en $ en 2025 **y** 2026, con placebos.
    - Además, jul-ago 2026 sigue siendo ventana virgen.
-2. **Solo si (1) da edge: paridad de señales y features.**
-   - Portar `Tier1StrategyDetectors` a C# puro, sin tipos NT8, alimentado con OHLCV + UTC y replicando pandas: barras HTF desde el chart, ATR/RSI SMA, día UTC y los 23 detectores.
-   - El harness ya tiene el modo `signals` reservado y `tools/parity_offline.py signals` hace la comparación. Objetivo: Jaccard ≥ 0,999 por detector.
-   - Lo mismo para las 61 features con `parity_offline.py features`.
+2. **Paridad de señales y features — HECHA:**
+   - Portado `Tier1StrategyDetectors` a C# puro sin tipos NT8, alimentado con OHLCV + UTC y replicando pandas: **23/23 detectores con `Jaccard = 1.0000`** (`tools/parity_offline.py signals`).
+   - Alineadas las 173 features en `FullFeatureExtractor` y `OrderFlowProxyExtractor`: **173/173 idénticas** (`tol=1e-6`, `tools/parity_offline.py features`).
 3. **Despliegue de este código** (NT8 cerrado):
    - Ejecutar `./deploy.sh 10m MNQ` (y el resto de combos).
    - Los `.cs` retirados se renombran a `.removed_<fecha>` en `bin/Custom/HFT_BOT_ML/`. Si quedaran como `.cs`, `step2b_*.cs` redefiniría `IsotonicCalibrator` y NT8 no compilaría.

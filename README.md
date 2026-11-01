@@ -37,7 +37,7 @@ flowchart LR
     end
 
     M -- "modelos JSON + _cal.json" --> E
-    P["Parity harness (.NET): ejecuta el C# real sin NT8"] -. "features y predicciones" .-> F
+    P["Parity harness (.NET): ejecuta el C# real sin NT8"] -. "features, señales y predicciones" .-> F
     P -.-> X
 ```
 
@@ -52,9 +52,9 @@ flowchart LR
 * 👉 Detalle completo, con tablas y commits: [`docs/AUDITORIA_2026-10.md`](docs/AUDITORIA_2026-10.md).
 
 ### 2. Paridad entre lenguajes: que el C# haga lo que valida el Python
-* **Harness .NET** ([`samples/csharp/parity_harness/`](samples/csharp/parity_harness/)): compila el **código real del bot sin abrir NinjaTrader** y compara probabilidades y features contra Python.
-* **Resultado medido:** predicciones idénticas en **54/54 modelos**; features idénticas en **173/173 features** (`tol=1e-6`, 0 divergencias en 17.904 barras OOS 2026 H1).
-* **Divergencias encontradas y corregidas** (entre otras): `Time[0]` tratado como hora de Nueva York cuando NinjaTrader la entrega en la zona del equipo (features de sesión desplazadas ~6 h), desviación muestral (`ddof=1`) en bandas de Bollinger, z-score de volumen y VWAP diario, niveles de sesión intradía causales (`cummax`/`cummin` + `ffill`), TPO/Volume Profile por puntos medios de bucket e invalidez tras sesiones dominicales `< 10` barras, Initial Balance (`< 30 min`), features `pa_*` con ATR14 de Wilder (`alpha=1/14`), VWAP por bloques de 390 barras y `close_raw` en niveles redondos, propagación de `NaN` en velas *doji* previas, prioridad de *swing high* sobre *swing low*, `of_vwdir_cum_5` en `OrderFlowProxyExtractor`, bloqueo de repetición de señales por detector, y un `ForceClose` que **nunca** llegaba a dispararse con barras de 5/10/15 min.
+* **Harness .NET** ([`samples/csharp/parity_harness/`](samples/csharp/parity_harness/)): compila el **código real del bot sin abrir NinjaTrader** y compara barra a barra probabilidades, features y señales contra Python.
+* **Resultado medido (100 % en las tres capas):** predicciones idénticas en **54/54 modelos**; features idénticas en **173/173 features** (`tol=1e-6`, 0 divergencias en 17.904 barras OOS 2026 H1); y señales idénticas en **23/23 detectores Tier1** (`Jaccard = 1.0000`, 0 diferencias en las 124.794 barras de MNQ 10m y en las 83.443 barras de MGC 15m 2023–2026 H1).
+* **Divergencias encontradas y corregidas** (entre otras): desacoplamiento completo de `Tier1StrategyDetectors` a C# puro (sin referencias a `NinjaTrader.*`) con *resamplers* HTF causales (`15m`/`60m`/`240m`, bins UTC alineados a medianoche + `shift(1)` idénticos a `pandas.DataFrame.resample`) y Pitchfork causal en memoria $O(1)$; `Time[0]` convertido a UTC desde la zona del equipo; desviación muestral (`ddof=1`) en Bollinger, z-score de volumen, VWAP diario y delta proxy; niveles de sesión intradía causales (`cummax`/`cummin` + `ffill`); TPO/Volume Profile por puntos medios de bucket e invalidez tras sesiones dominicales `< 10` barras; ATR/RSI/ADX por media móvil simple frente a Wilder; precios crudos (`*_raw`) en niveles redondos; bloqueo de repetición de señales por detector; y `ForceClose` con ventana de 15 min.
 
 ### 3. Evaluador XGBoost en C# puro, sin dependencias
 NinjaTrader 8 corre sobre .NET Framework 4.8 y no conviene arrastrar Newtonsoft ni runtimes de ML dentro del proceso. Por eso el proyecto incluye:

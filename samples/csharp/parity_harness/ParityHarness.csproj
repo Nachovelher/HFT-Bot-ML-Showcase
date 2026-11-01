@@ -27,6 +27,7 @@
          de las fuentes compartidas en cada run de paridad. -->
     <Compile Include="..\..\OrderFlowProxyExtractor.cs" />
     <Compile Include="..\..\FullFeatureExtractor.cs" />
+    <Compile Include="..\..\Tier1StrategyDetectors.cs" />
   </ItemGroup>
 
 </Project>
