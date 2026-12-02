@@ -28,9 +28,10 @@ namespace HFT_BOT_ML
     {
         public static int Main(string[] args)
         {
-            // Modos offline (OfflineModes.cs): features / signals
+            // Modos offline (OfflineModes.cs): features / signals / v2
             if (args.Length > 0 && args[0] == "features") return OfflineModes.Features(args);
             if (args.Length > 0 && args[0] == "signals")  return OfflineModes.Signals(args);
+            if (args.Length > 0 && args[0] == "v2")       return OfflineModes.V2(args);
 
             if (args.Length < 2)
             {

@@ -26,6 +26,8 @@
     <Compile Include="..\HFT_BOT_ML_Common.cs" />
     <Compile Include="..\EnsembleDecisionEngine.cs" />
     <Compile Include="..\GlobalRiskCoordinator.cs" />
+    <Compile Include="..\V2SessionEngine.cs" />
+    <Compile Include="..\PureBarsExportEngine.cs" />
   </ItemGroup>
 
 </Project>

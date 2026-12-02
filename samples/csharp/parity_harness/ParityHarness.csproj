@@ -28,6 +28,8 @@
     <Compile Include="..\..\OrderFlowProxyExtractor.cs" />
     <Compile Include="..\..\FullFeatureExtractor.cs" />
     <Compile Include="..\..\Tier1StrategyDetectors.cs" />
+    <Compile Include="..\..\V2SessionEngine.cs" />
+    <Compile Include="..\..\PureBarsExportEngine.cs" />
   </ItemGroup>
 
 </Project>

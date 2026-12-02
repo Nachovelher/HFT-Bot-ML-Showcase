@@ -80,6 +80,8 @@ namespace HFT_BOT_ML.Tests
             KellyZoneTests.Run();
             EnsembleEngineTests.Run();
             GlobalRiskCoordinatorTests.Run();
+            V2SessionEngineTests.Run();
+            PureBarsExportEngineTests.Run();
 
             return T.Summary();
         }
